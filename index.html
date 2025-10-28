@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com; connect-src 'self' ws: wss: http: https:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UC005 Enhanced Tactical Command Center</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <div class="app">
+    <header class="glass-card">
+      <div class="header-left">
+        <i class="fas fa-shield-alt"></i>
+        <h1>Tactical Command Center</h1>
+        <div class="connection-status" id="connectionStatus">
+          <i class="fas fa-circle online"></i>
+          <span>Connected Nodes: <span id="nodeCount">0</span></span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="glass-btn" id="networkToggle">
+          <i class="fas fa-wifi"></i>
+          <span id="networkStatus">Network: ON</span>
+        </button>
+        <button class="glass-btn" id="settingsBtn">
+          <i class="fas fa-cog"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <aside class="sidebar glass-card">
+        <div class="sidebar-header">
+          <h2><i class="fas fa-users"></i> Active Nodes</h2>
+          <button class="glass-btn small" id="addNodeBtn" title="Add Node">
+            <i class="fas fa-plus"></i>
+          </button>
+        </div>
+
+        <div class="node-list" id="nodeList">
+          <div class="no-nodes">
+            <i class="fas fa-search"></i>
+            <p>Scanning for nodes...</p>
+          </div>
+        </div>
+
+        <div class="status-controls">
+          <h3>My Status</h3>
+          <div class="status-buttons">
+            <button class="status-btn active" data-status="active"><i class="fas fa-circle"></i> Active</button>
+            <button class="status-btn alert" data-status="alert"><i class="fas fa-exclamation-triangle"></i> Alert</button>
+            <button class="status-btn critical" data-status="critical"><i class="fas fa-exclamation-circle"></i> Critical</button>
+            <button class="status-btn emergency" data-status="emergency"><i class="fas fa-skull-crossbones"></i> Emergency</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="map-container glass-card">
+        <div class="map-header">
+          <h2><i class="fas fa-map-marked-alt"></i> Tactical Map</h2>
+          <div class="map-controls">
+            <button class="glass-btn" id="centerMapBtn" title="Center Map"><i class="fas fa-crosshairs"></i></button>
+            <button class="glass-btn" id="fullscreenBtn" title="Toggle Fullscreen"><i class="fas fa-expand"></i></button>
+          </div>
+        </div>
+        <div id="map" class="tactical-map"></div>
+
+        <div class="map-legend glass-card">
+          <div class="legend-item"><span class="legend-color active"></span><span>Active</span></div>
+          <div class="legend-item"><span class="legend-color alert"></span><span>Alert</span></div>
+          <div class="legend-item"><span class="legend-color critical"></span><span>Critical</span></div>
+          <div class="legend-item"><span class="legend-color emergency"></span><span>Emergency</span></div>
+        </div>
+      </div>
+
+      <aside class="chat-sidebar glass-card">
+        <div class="chat-header">
+          <h2><i class="fas fa-comments"></i> Communications</h2>
+          <div class="communication-tabs">
+            <button class="tab-btn active" data-tab="chat"><i class="fas fa-comment"></i> Chat</button>
+            <button class="tab-btn" data-tab="video"><i class="fas fa-video"></i> Video</button>
+          </div>
+        </div>
+
+        <div class="tab-content active" data-tab="chat">
+          <div class="chat-selector">
+            <select id="chatNodeSelect" class="glass-select">
+              <option value="">Select Node to Chat</option>
+            </select>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <div class="no-chat-selected">
+              <i class="fas fa-comment-dots"></i>
+              <p>Select a node to start chatting</p>
+            </div>
+          </div>
+
+          <div class="chat-input-area" id="chatInputArea" style="display: none;">
+            <div class="chat-input-container">
+              <input type="text" id="chatInput" class="glass-input" placeholder="Type your message...">
+              <button class="send-btn" id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="video">
+          <div class="video-controls">
+            <button class="glass-btn" id="startCallBtn"><i class="fas fa-video"></i> Start Call</button>
+            <button class="glass-btn" id="joinCallBtn"><i class="fas fa-phone-plus"></i> Join Call</button>
+          </div>
+          <div class="video-area" id="videoArea">
+            <div class="video-placeholder">
+              <i class="fas fa-video-slash"></i>
+              <p>No active video call</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="modal-overlay" id="nodeModalOverlay">
+      <div class="modal glass-card">
+        <div class="modal-header">
+          <h3><i class="fas fa-plus-circle"></i> Add New Node</h3>
+          <button class="close-btn" id="closeNodeModal"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="nodeId">Node ID:</label>
+            <input type="text" id="nodeId" class="glass-input" placeholder="Enter node identifier">
+          </div>
+          <div class="form-group">
+            <label for="nodeIp">IP Address:</label>
+            <input type="text" id="nodeIp" class="glass-input" placeholder="192.168.1.100">
+          </div>
+          <div class="form-group">
+            <label for="nodePort">Port:</label>
+            <input type="number" id="nodePort" class="glass-input" placeholder="8080" value="8080">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="glass-btn secondary" id="cancelNodeBtn">Cancel</button>
+          <button class="glass-btn primary" id="connectNodeBtn">Connect</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-indicator glass-card" id="statusIndicator">
+      <div class="status-content">
+        <i class="fas fa-circle"></i>
+        <span>System Status: Online</span>
+      </div>
+    </div>
+
+    <div class="log-panel glass-card" id="logPanel" style="display: none;">
+      <div class="log-header">
+        <h3><i class="fas fa-terminal"></i> System Log</h3>
+        <button class="close-btn" id="closeLogPanel"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="log-content" id="logContent"></div>
+    </div>
+  </div>
+
+  <script src="preload.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
